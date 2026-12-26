@@ -1,0 +1,5 @@
+sla_id,priority,resolution_hours
+1,Critical,4
+2,High,8
+3,Medium,24
+4,Low,48

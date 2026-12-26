@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise ITSM & BI System</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #f0f4f8; color: #1e293b; display: flex; min-height: 100vh; }
+
+        .sidebar { width: 240px; background: #0f172a; color: #f8fafc; padding: 24px 20px; display: flex; flex-direction: column; }
+        .sidebar h2 { font-size: 18px; margin: 0 0 30px; color: #38bdf8; letter-spacing: 0.5px; }
+        .nav-item { padding: 12px 15px; border-radius: 8px; margin-bottom: 8px; background: #1e293b; color: #e2e8f0; text-decoration: none; font-size: 14px; font-weight: 500; display: block; }
+        .nav-item.active { background: #2563eb; color: #fff; }
+        .sidebar-footer { margin-top: auto; font-size: 12px; color: #64748b; }
+
+        .main { flex: 1; padding: 28px 32px; overflow-x: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .header h1 { margin: 0; font-size: 24px; color: #0f172a; }
+        .header p { margin: 4px 0 0; color: #64748b; font-size: 14px; }
+        .btn-primary { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .btn-primary:hover { background: #1d4ed8; }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin-bottom: 28px; }
+        .kpi-card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); border-left: 5px solid #2563eb; }
+        .kpi-card.green { border-left-color: #10b981; }
+        .kpi-card.orange { border-left-color: #f59e0b; }
+        .kpi-card.red { border-left-color: #ef4444; }
+        .kpi-card.purple { border-left-color: #8b5cf6; }
+        .kpi-card h3 { margin: 0; font-size: 13px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-card .value { font-size: 28px; font-weight: 700; margin: 10px 0 0; color: #0f172a; }
+
+        .card { background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); margin-bottom: 24px; }
+        .card h2 { margin: 0 0 18px; font-size: 18px; color: #0f172a; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; text-align: left; padding: 12px; border-bottom: 2px solid #e2e8f0; font-weight: 600; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; }
+        tr:hover { background: #f8fafc; }
+
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .badge-critical { background: #fee2e2; color: #b91c1c; }
+        .badge-high { background: #ffedd5; color: #c2410c; }
+        .badge-medium { background: #fef9c3; color: #854d0e; }
+        .badge-low { background: #dcfce7; color: #166534; }
+
+        .status-select { padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; }
+        .btn-sm { background: #0f172a; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-left: 4px; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #475569; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+        #ticketForm { display: none; }
+
+        .flash { padding: 12px 16px; border-radius: 8px; margin-bottom: 14px; font-size: 14px; border-left: 5px solid; }
+        .flash-success { background: #dcfce7; color: #166534; border-left-color: #10b981; }
+        .flash-error { background: #fee2e2; color: #991b1b; border-left-color: #ef4444; }
+        .flash-warning { background: #fef9c3; color: #854d0e; border-left-color: #f59e0b; }
+        .btn-primary:disabled, .btn-sm:disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <h2>ITSM & BI System</h2>
+        <a href="/" class="nav-item active">Dashboard Overview</a>
+        <a href="#recent" class="nav-item">Recent Tickets</a>
+        <a href="#create" class="nav-item" onclick="toggleForm()">+ Create Ticket</a>
+        <div class="sidebar-footer">Enterprise IT Service Management<br>MySQL + Flask</div>
+    </aside>
+
+    <main class="main">
+        <div class="header">
+            <div>
+                <h1>Executive Dashboard</h1>
+                <p>Live IT support ticket metrics from MySQL database (itsm_db)</p>
+            </div>
+            <button class="btn-primary" onclick="toggleForm()">+ New Ticket</button>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <h3>Total Tickets</h3>
+                <div class="value">{{ kpis.total_tickets }}</div>
+            </div>
+            <div class="kpi-card green">
+                <h3>Completed</h3>
+                <div class="value">{{ kpis.completed_tickets }}</div>
+            </div>
+            <div class="kpi-card orange">
+                <h3>Pending</h3>
+                <div class="value">{{ kpis.pending_tickets }}</div>
+            </div>
+            <div class="kpi-card purple">
+                <h3>Completion Rate</h3>
+                <div class="value">{{ completion_pct }}%</div>
+            </div>
+            <div class="kpi-card green">
+                <h3>Avg Satisfaction</h3>
+                <div class="value">{% if kpis.avg_satisfaction is not none %}{{ kpis.avg_satisfaction }}/5{% else %}n/a{% endif %}</div>
+            </div>
+            <div class="kpi-card red">
+                <h3>Critical Tickets</h3>
+                <div class="value">{{ kpis.critical_tickets }}</div>
+            </div>
+        </div>
+
+        <div class="card" id="ticketForm"{% if form_open %} style="display: block;"{% endif %}>
+            <h2>Create New IT Support Ticket</h2>
+            <form action="/add_ticket" method="POST" data-once>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Subject</label>
+                        <input type="text" name="subject" required minlength="3" maxlength="200" value="{{ form.get('subject', '') }}" placeholder="e.g. VPN not connecting">
+                    </div>
+                    <div class="form-group">
+                        <label>Employee</label>
+                        <select name="employee_id" required>
+                            {% for e in employees %}
+                            <option value="{{ e.employee_id }}" {% if form.get('employee_id') == e.employee_id|string %}selected{% endif %}>{{ e.employee_name }}{% if e.department_name %} - {{ e.department_name }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select name="category_id" required>
+                            {% for c in categories %}
+                            <option value="{{ c.category_id }}" {% if form.get('category_id') == c.category_id|string %}selected{% endif %}>{{ c.category_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Technician</label>
+                        <select name="technician_id" required>
+                            {% for tech in technicians %}
+                            <option value="{{ tech.technician_id }}" {% if form.get('technician_id') == tech.technician_id|string %}selected{% endif %}>{{ tech.technician_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select name="priority" required>
+                            {% set chosen_priority = form.get('priority', 'Medium') %}
+                            {% for p in priorities %}
+                            <option value="{{ p }}" {% if chosen_priority == p %}selected{% endif %}>{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" name="description" required minlength="5" maxlength="2000" value="{{ form.get('description', '') }}" placeholder="Brief issue details">
+                    </div>
+                </div>
+                <div style="margin-top: 16px;">
+                    <button type="submit" class="btn-primary">Submit Ticket</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card" id="recent">
+            <h2>Recent 15 Support Tickets</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Technician</th>
+                        <th>Priority</th>
+                        <th>Status Update</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in recent_tickets %}
+                    <tr>
+                        <td><strong>#{{ t.ticket_id }}</strong></td>
+                        <td>{{ t.subject }}</td>
+                        <td>{{ t.category_name }}</td>
+                        <td>{{ t.technician_name }}</td>
+                        <td>
+                            <span class="badge badge-{{ t.priority|lower }}">{{ t.priority }}</span>
+                        </td>
+                        <td>
+                            <form action="/update_status/{{ t.ticket_id }}" method="POST" data-once style="display:flex; align-items:center;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="status" class="status-select">
+                                    {% for s in statuses %}
+                                    <option value="{{ s }}" {% if t.status == s %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn-sm">Save</button>
+                            </form>
+                        </td>
+                        <td>{{ t.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        function toggleForm() {
+            const form = document.getElementById('ticketForm');
+            form.style.display = form.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // Stop double clicks: after the first submit the button is disabled, so the form cannot be sent twice.
+        document.querySelectorAll('form[data-once]').forEach(function (f) {
+            f.addEventListener('submit', function () {
+                const b = f.querySelector('button[type="submit"]');
+                if (b) { setTimeout(function () { b.disabled = true; b.textContent = 'Saving...'; }, 0); }
+            });
+        });
+    </script>
+</body>
+</html>
