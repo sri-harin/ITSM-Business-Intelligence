@@ -81,7 +81,7 @@ All features below exist in the repository today.
 | :--- | :--- |
 | Database | Six tables with primary keys, foreign keys, value checks, and a composite foreign key that forces every ticket to use the SLA of its own priority |
 | Data | 500-ticket synthetic dataset, a merged analysis file (`cleaned_itsm_data.csv`), a script that applies the SLA rule, a migration script for existing databases |
-| SQL | Schema, load and migration scripts; eight KPI-validation queries |
+| SQL | Schema, data-loading and migration scripts; eight KPI-validation queries and 24 analytical queries (Q01–Q24) |
 | Python | 20-section notebook: 29 data-quality checks, missing-value and duplicate analysis, checked merge, 12 charts, insights and recommendations, built-in self-checks |
 | Flask | KPI cards, new-ticket form, status update, recent-tickets table, server-side validation, parameterised SQL, duplicate-submission guard, form token (CSRF), friendly database-error page, settings from environment variables |
 | Dashboard | 5 pages, 3 global filters, 14 charts, a heatmap, KPI cards that recalculate with the filters, one sortable technician table |
@@ -171,16 +171,23 @@ Consequence: groups are strongly entangled, so differences between technicians, 
 
 ## SQL Analysis Capabilities
 
-| Script | What it does |
-| :--- | :--- |
-| `sql/01_create_schema.sql` | Creates `itsm_db` and the six tables with all constraints (never drops anything) |
-| `sql/02_load_data.sql` | Loads the CSV files and prints row counts |
-| `sql/03_fix_sla_mapping.sql` | Repairs the SLA ids of an existing database that still has the old, wrong mapping |
-| `sql/04_kpi_validation.sql` | Eight queries (V01–V08): headline KPIs, SLA-rule integrity check, overall SLA compliance, SLA by priority, technician performance, department performance, monthly trend with SLA compliance, average resolution time by category |
+The project includes database schema, data-loading, SLA-correction, KPI-validation and 24 additional analytical SQL queries.
 
-These scripts support the KPI validation used throughout the project. They were executed on MariaDB 10.11 (see [Testing](#testing-and-validation-summary)).
+| Script / File | What it does |
+| --- | --- |
+| `sql/01_create_schema.sql` | Creates `itsm_db` and six tables with database constraints. |
+| `sql/02_load_data.sql` | Loads the six source CSV files into an empty database. |
+| `sql/03_fix_sla_mapping.sql` | Repairs SLA IDs in an existing database with the old incorrect mapping. |
+| `sql/04_kpi_validation.sql` | Eight validation queries (V01–V08) covering KPIs, SLA integrity, compliance, priority, technicians, departments and resolution time. |
+| `sql/analysis/01_ticket_volume_trends.sql` | Q01–Q05: monthly and weekday ticket trends, running totals and month-over-month growth. |
+| `sql/analysis/02_department_category_priority.sql` | Q06–Q10: department, category, priority, employee and status analysis. |
+| `sql/analysis/03_technician_performance.sql` | Q11–Q15: technician workload, completion, CSAT, backlog and priority distribution. |
+| `sql/analysis/04_sla_analysis.sql` | Q16–Q20: excess SLA hours, monthly breaches, resolution-time buckets, open-ticket risk and category breaches. |
+| `sql/analysis/05_management_kpis.sql` | Q21–Q24: unresolved backlog, high/critical ticket details, CSAT distribution and department workload. |
 
-> **Not included yet:** the 24 analytical queries from the original project are not in this repository. The folder [`sql/analysis/`](sql/analysis) is a prepared placeholder with a naming guide.
+The 24 analytical queries (Q01–Q24) were newly authored because the original query set was not present in the uploaded project. All 24 were executed successfully in MySQL Workbench against the local `itsm_db` database.
+
+The eight KPI validation queries (V01–V08) are a separate set. The documented SQL compatibility testing was performed on MariaDB 10.11; MySQL 8.0 has not yet been independently verified.
 
 ## Python EDA and Analysis
 
